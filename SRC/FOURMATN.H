@@ -65,41 +65,41 @@
 #define RK_MASTER   5
 
 struct stats {                      /* DPIFOUR.DAT                           */
-     char userid[NAMSIZ];
-     int points;
-     int rank;
-     int wins;
-     int losses;
-     int ties;
-     int spare;
+     char userid[NAMSIZ]; /* +0x00 User ID used as the record key. */
+     int points; /* +0x1E Points earned in completed games. */
+     int rank; /* +0x20 Numeric rank used for the display name. */
+     int wins; /* +0x22 Wins credited to the user. */
+     int losses; /* +0x24 Losses charged to the user. */
+     int ties; /* +0x26 Games that ended in a draw. */
+     int spare; /* +0x28 Reserved record word. */
 };
 
 struct player {                     /* what each channel is doing            */
      char name[NAMSIZ];             /* who challenged this user              */
-     char spare1[NAMSIZ];
+     char spare1[NAMSIZ]; /* Reserved name buffer. */
      char rank[RNKSIZ];             /* name of the rank                      */
-     char spare2[80];
+     char spare2[80]; /* Reserved session storage. */
      int ranked;                    /* 1=set_rank() has been here            */
      int timer;                     /* seconds left for a challenge          */
      int chall;                     /* who challenged, or was challenged     */
      int oldstt;                    /* substate to return to                 */
      int opp;                       /* opponent                              */
      int game;                      /* number of the game, from 0            */
-     int mode;
+     int mode; /* Current module activity, one of the MD_* values. */
      int idle;                      /* ticks since the last move             */
      int invite[16];                /* bit per channel: challenge stands     */
 };
 
 struct game {
      char winner[NAMSIZ];           /* who made the last move                */
-     int board[BRDROWS][BRDCOLS];
+     int board[BRDROWS][BRDCOLS]; /* Tile grid with sentinel cells around the playable area. */
      int chal;                      /* channel of the challenger, -1=free    */
      int oppo;                      /* channel of the opponent               */
      int turn;                      /* channel that is to move               */
      int points;                    /* what the winner gets                  */
      int dir;                       /* direction of the row of four          */
      int row;                       /* last move                             */
-     int col;
+     int col; /* Column of the last move. */
 };
 
 void init__dpifour(void);

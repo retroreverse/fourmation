@@ -20,13 +20,13 @@ int spare_option;                   /* not used                              */
 int show_whispers;                  /* WSFOUR: confirm whispers              */
 int our_number;                     /* our module number                     */
 int active;                         /* 0=no activation code: no games        */
-int max_games;
+int max_games; /* Number of game slots configured at startup. */
 struct stats *stats;                /* statistics of each channel            */
 struct stats *mystat;               /* those of the current user             */
-struct stats tmp_stat;
-struct player *players;
+struct stats tmp_stat; /* Scratch record used when acquiring saved statistics. */
+struct player *players; /* Session state indexed by terminal channel. */
 struct player *me;                  /* the current user                      */
-struct game *games;
+struct game *games; /* Slots for active games and their boards. */
 struct game *spare_game;            /* not used                              */
 int next_answer;                    /* which answer to give to a lone talker */
 FILE *catalog;                      /* DPIFOUR.MCV                           */
@@ -45,13 +45,14 @@ struct module dpifour={             /* module interface block                */
      shutdown_game                  /*    finish-up (sys shutdown) routine   */
 };
 
+/* Register the module, load configuration, and allocate game and channel state. */
 void init__dpifour()
 {
     char *code;
     char date[10];
     int i;
-    int now;
-    int expires;
+    int now; /* Current date in DOS format. */
+    int expires; /* Demo expiration date in DOS format. */
 
     catalog = opnmsg("dpifour.mcv");
     setmbk(catalog);
@@ -90,6 +91,7 @@ void init__dpifour()
     }
 }
 
+/* Clear outstanding invitations involving the channel that has just logged on. */
 int logon()
 {
     int i;
@@ -102,6 +104,7 @@ int logon()
     return(0);
 }
 
+/* Announce a disconnect and award the game if an active player dropped carrier. */
 void hangup()
 {
     mystat = &stats[usrnum];
@@ -158,16 +161,18 @@ void hangup()
     }
 }
 
+/* Close the module's message catalog and statistics file. */
 void shutdown_game()
 {
     clsmsg(catalog);
     clsbtv(stat_file);
 }
 
+/* Dispatch terminal input according to the player's current substate. */
 int game_input()
 {
     int i;
-    int found;
+    int found; /* Whether an outstanding challenge was found on entry. */
 
     mystat = &stats[usrnum];
     me = &players[usrnum];
@@ -252,6 +257,7 @@ int game_input()
     return(1);
 }
 
+/* Dispatch a choice from the main game menu. */
 int main_menu()
 {
     setmbk(catalog);
@@ -296,6 +302,7 @@ int main_menu()
     return(1);
 }
 
+/* Create the statistics record for a user entering FOURmation for the first time. */
 void new_player(int usn)
 {
     struct stats *p;
@@ -313,6 +320,7 @@ void new_player(int usn)
     insbtv(p);
 }
 
+/* Handle choices in the information center. */
 int info_menu()
 {
     setmbk(catalog);
@@ -369,6 +377,7 @@ int info_menu()
     return(1);
 }
 
+/* Offer the choices available to a player or spectator. */
 void play_menu()
 {
     int i;
@@ -393,6 +402,7 @@ void play_menu()
     prfmsg(FOURSHRT);
 }
 
+/* List users who can receive a challenge. */
 void list_available()
 {
     int i;
@@ -439,6 +449,7 @@ void list_available()
     prfmsg(SELECT, 2);
 }
 
+/* Resolve a challenge request and send it to the selected player. */
 void challenge()
 {
     static char ending[2];          /* Original: one byte short for "s."     */
@@ -528,6 +539,7 @@ void challenge()
     }
 }
 
+/* Challenge a user who is already watching a game. */
 void challenge_watcher()
 {
     setmbk(catalog);
@@ -548,6 +560,7 @@ void challenge_watcher()
     usrptr->substt = ST_MENU;
 }
 
+/* Resolve the user ID entered at the challenge prompt. */
 void pick_player()
 {
     setmbk(catalog);
@@ -570,12 +583,13 @@ void pick_player()
     }
 }
 
+/* Assign both players to the game and show the opening board. */
 void start_game(int chal, int oppo, int num)
 {
     int i;
     int first;
-    struct player *p;
-    struct player *q;
+    struct player *p; /* Session record of the challenger. */
+    struct player *q; /* Session record of the opponent. */
 
     p = &players[chal];
     q = &players[oppo];
@@ -661,6 +675,7 @@ void start_game(int chal, int oppo, int num)
     prf("");
 }
 
+/* Set the game's point award from the contestants' rankings. */
 void set_points(int chal, int oppo, int num)
 {
     setmbk(catalog);
@@ -708,6 +723,7 @@ void set_points(int chal, int oppo, int num)
     }
 }
 
+/* Render a game board using ANSI color for the specified channel. */
 void ansi_board(int num, int usn)
 {
     int row;
@@ -799,6 +815,7 @@ void ansi_board(int num, int usn)
     prf("");
 }
 
+/* Render the game board without ANSI color. */
 void text_board(int num, int usn)
 {
     int row;
@@ -888,6 +905,7 @@ void text_board(int num, int usn)
     prf("");
 }
 
+/* Find an unused game slot. */
 int free_game()
 {
     int i;
@@ -900,6 +918,7 @@ int free_game()
     return(-1);
 }
 
+/* Reserve a slot for two players and initialize its board. */
 int new_game(int chal, int oppo)
 {
     int num;
@@ -947,7 +966,7 @@ int new_game(int chal, int oppo)
     return(1);
 }
 
-/* Never called. */
+/* Queue the information text. This routine has no callers. */
 void show_info()
 {
     setmbk(catalog);
@@ -955,6 +974,7 @@ void show_info()
     prfmsg(INFO);
 }
 
+/* List games available to watch. */
 void list_games()
 {
     int i;
@@ -990,6 +1010,7 @@ void list_games()
     prfmsg(WHCHONE);
 }
 
+/* Attach the caller to the selected game as a spectator. */
 void watch_game()
 {
     int num;
@@ -1041,6 +1062,7 @@ void watch_game()
     list_games();
 }
 
+/* Display the games currently in progress. */
 void show_games()
 {
     int i;
@@ -1076,6 +1098,7 @@ void show_games()
     prf("\033[0;1;36m\r");
 }
 
+/* Handle moves, messages, and spectator commands at the board. */
 void play_input()
 {
     int num;
@@ -1249,9 +1272,10 @@ void play_input()
     usrptr->substt = ST_PLAY;
 }
 
+/* Check a channel's availability for a challenge. */
 void check_player(int usn)
 {
-    char rank[20];
+    char rank[20]; /* Display text for the user's rank. */
 
     setmbk(catalog);
     setbtv(stat_file);
@@ -1287,6 +1311,7 @@ void check_player(int usn)
     }
 }
 
+/* Display players and spectators currently in the module. */
 void scan_players()
 {
     int i;
@@ -1325,6 +1350,7 @@ void scan_players()
     btupmt(usrnum, PROMPT);
 }
 
+/* Redraw the current game using the caller's terminal settings. */
 void show_board()
 {
     char tile[1];                   /* Original: one byte short for "X"      */
@@ -1353,6 +1379,7 @@ void show_board()
     }
 }
 
+/* Route a player's chat text to the appropriate audience. */
 void say()
 {
     int i;
@@ -1438,6 +1465,7 @@ void say()
     prf("");
 }
 
+/* Display the help entry for the requested topic. */
 void show_help(char *topic)
 {
     setmbk(catalog);
@@ -1473,9 +1501,10 @@ void show_help(char *topic)
     }
 }
 
+/* Find the lowest empty row in a column and play the tile there. */
 void drop_tile(int col)
 {
-    int full;
+    int full; /* Number of unavailable cells in the top row. */
     int i;
     int row;
 
@@ -1514,9 +1543,10 @@ void drop_tile(int col)
     }
 }
 
+/* Record a move and test the board for a win or a tie. */
 void place_tile(int row, int col, int tile, int num)
 {
-    int count[NDIRS];
+    int count[NDIRS]; /* Length of a potential winning line in each direction. */
     char mark[2];
     int i;
     int dir;
@@ -1598,6 +1628,7 @@ void place_tile(int row, int col, int tile, int num)
     prf("");
 }
 
+/* Announce a draw, update both records, and release the game. */
 void tie_game()
 {
     int i;
@@ -1642,7 +1673,7 @@ void tie_game()
     clrprf();
 }
 
-/* Never called. */
+/* Broadcast buffered output to everyone in FOURmation. No callers remain. */
 void tell_all()
 {
     int i;
@@ -1657,6 +1688,7 @@ void tell_all()
     clrprf();
 }
 
+/* Send buffered output to everyone else watching or playing this game. */
 void tell_game()
 {
     int i;
@@ -1673,6 +1705,7 @@ void tell_game()
     prf("");
 }
 
+/* List the spectators watching the current game. */
 void show_watchers()
 {
     int i;
@@ -1694,6 +1727,7 @@ void show_watchers()
     prf("");
 }
 
+/* Send buffered output to spectators of the current game. */
 void tell_watchers()
 {
     int i;
@@ -1711,6 +1745,7 @@ void tell_watchers()
     prf("");
 }
 
+/* Award the winner's points, save both records, and end the game. */
 void win_game()
 {
     setmbk(catalog);
@@ -1774,6 +1809,7 @@ void win_game()
     me->opp = -1;
 }
 
+/* Concede a game on behalf of the specified channel. */
 void forfeit(int usn)
 {
     int i;
@@ -1805,6 +1841,7 @@ void forfeit(int usn)
     }
 }
 
+/* Set the display name for the player's numeric rank. */
 void name_rank(int usn)
 {
     setmem(players[usn].rank, RNKSIZ, 0);
@@ -1834,11 +1871,12 @@ void name_rank(int usn)
     return;
 }
 
+/* Recalculate a player's rank from the statistics record. */
 void set_rank(int usn)
 {
-    int wins;
-    int losses;
-    int points;
+    int wins; /* Wins used in calculating the displayed rank. */
+    int losses; /* Losses used in calculating the displayed rank. */
+    int points; /* Score used in calculating the displayed rank. */
 
     setbtv(stat_file);
     wins = stats[usn].wins;
@@ -1879,6 +1917,7 @@ void set_rank(int usn)
     }
 }
 
+/* Return spectators to the menu when the game ends. */
 void clear_watchers()
 {
     int i;
@@ -1898,6 +1937,7 @@ void clear_watchers()
     prf("");
 }
 
+/* Handle the response to an outstanding challenge. */
 void answer_challenge()
 {
     setmbk(catalog);
@@ -1956,6 +1996,7 @@ void answer_challenge()
     }
 }
 
+/* Read the statistics file and display the requested rankings. */
 void show_ranking()
 {
     int i;
@@ -2037,6 +2078,7 @@ void show_ranking()
     btupmt(usrnum, PROMPT);
 }
 
+/* Age outstanding challenges and check games for inactive players. */
 void idle_tick()
 {
     int i;
@@ -2139,11 +2181,13 @@ void idle_tick()
     rtkick(TICKTIM, idle_tick);
 }
 
+/* Return a random integer from 1 through the supplied limit. */
 int random_to(int limit)
 {
     return(rand() % limit + 1);
 }
 
+/* Mark the winning four tiles for display on the final board. */
 void mark_row()
 {
     int num;
@@ -2208,6 +2252,7 @@ void mark_row()
     games[num].board[row][col] = tile * WONMULT;
 }
 
+/* Display the current player's record and rank. */
 void show_stats()
 {
     setmbk(catalog);
@@ -2217,6 +2262,7 @@ void show_stats()
            mystat->wins + mystat->losses + mystat->ties, mystat->points);
 }
 
+/* Tell the caller whose move is due. */
 void whose_turn()
 {
     char mark[2];
@@ -2238,9 +2284,10 @@ void whose_turn()
     }
 }
 
+/* Parse a private message and resolve its recipients. */
 void whisper()
 {
-    int found;
+    int found; /* Result of the partial user-name lookup. */
 
     setmbk(catalog);
     if (!hasmkey(WHPFOUR)) {
@@ -2267,6 +2314,7 @@ void whisper()
     }
 }
 
+/* Deliver the private message to the selected channels. */
 void send_whisper()
 {
     int i;
@@ -2285,11 +2333,13 @@ void send_whisper()
     }
 }
 
+/* Return the host state number assigned to FOURmation. */
 int our_state()
 {
     return(our_number);
 }
 
+/* Resolve user names supplied as message recipients. */
 int find_names()
 {
     static char name[60];
@@ -2333,6 +2383,7 @@ int find_names()
     return(-1);
 }
 
+/* Send the current whisper to one recipient. */
 void whisper_to(int usn, int first)
 {
     int i;
@@ -2352,6 +2403,7 @@ void whisper_to(int usn, int first)
     }
 }
 
+/* Set or clear the invitation bit for one channel in another's record. */
 void set_invite(int usn, int chan, int on)
 {
     int word;
@@ -2368,6 +2420,7 @@ void set_invite(int usn, int chan, int on)
     }
 }
 
+/* Set or clear an invitation bit on the supplied player record. */
 void mark_invite(struct player *plr, int chan, int on)
 {
     int word;
