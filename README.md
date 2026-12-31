@@ -10,11 +10,11 @@ Unified MajorBBS / Worldgroup source repository (DOS + NT + support utilities).
 | **DLL / Binary ID(s)** | `DPIFOUR.DLL` |
 | **Version(s)** | 2.1 (1994-05-13) |
 | **DOS Platform** | Yes (BC++ 3.1 NE16) |
-| **NT Platform** | No |
+| **NT Platform** | Yes (BC++ 5.0 PE32 port) |
 | **DOS Byte-Exact** | Whole-DLL Exact |
-| **NT Byte-Exact** | N/A |
+| **NT Byte-Exact** | N/A (new NT port) |
 | **Humanization** | Full (terse comments) |
-| **Source Unification** | Single-platform clean repository |
+| **Source Unification** | Unified DOS + NT single-source tree (`#ifdef GCWINNT`) |
 | **Support Utilities** | None |
 
 ## Build & Verification
@@ -27,6 +27,8 @@ python3 build.py --target utils  # support utilities only
 ```
 
 Original per-target handoff and recovery notes are preserved in `dos/`, `nt/`, `utils/`, or `docs/`.
+
+See [`RELEASE_NOTES.md`](RELEASE_NOTES.md) for the Worldgroup 3.x NT port changelog, compatibility notes, and drop-in release manifest.
 
 ## Preservation & Rights Disclaimer
 

@@ -11,6 +11,9 @@
 
 #include "gcomm.h"
 #include "majorbbs.h"
+#ifdef GCWINNT
+#include <stdlib.h>
+#endif
 #include "dpifour.h"
 #include "fourmatn.h"
 
@@ -29,7 +32,11 @@ struct player *me;                  /* the current user                      */
 struct game *games; /* Slots for active games and their boards. */
 struct game *spare_game;            /* not used                              */
 int next_answer;                    /* which answer to give to a lone talker */
+#ifdef GCWINNT
+HMCVFILE catalog;                   /* DPIFOUR.MCV                           */
+#else
 FILE *catalog;                      /* DPIFOUR.MCV                           */
+#endif
 BTVFILE *stat_file;                 /* DPIFOUR.DAT                           */
 
 struct module dpifour={             /* module interface block                */
@@ -46,7 +53,11 @@ struct module dpifour={             /* module interface block                */
 };
 
 /* Register the module, load configuration, and allocate game and channel state. */
+#ifdef GCWINNT
+void EXPORT init__dpifour(void)
+#else
 void init__dpifour()
+#endif
 {
     char *code;
     char date[10];
@@ -134,11 +145,11 @@ void hangup()
                 text_board(me->game, me->opp);
             }
             prfmsg(FOURSHRT);
-            user[me->opp].substt = ST_MENU;
+            USR(me->opp)->substt = ST_MENU;
             outprf(me->opp);
             clrprf();
             prf("");
-            user[me->opp].substt = ST_MENU;
+            USR(me->opp)->substt = ST_MENU;
             players[me->opp].mode = MD_MENU;
             me->mode = MD_NONE;
             players[me->opp].timer = 0;
@@ -385,7 +396,7 @@ void play_menu()
     setmbk(catalog);
     setbtv(stat_file);
     for (i = 0; i < nterms; i++) {
-        switch (user[i].class) {
+        switch (USRCLS(i)) {
         case VACANT:
         case ONLINE:
         case SUPIPG:
@@ -417,7 +428,7 @@ void list_available()
         prf("\r***\rCurrent user(s) available: ");
     }
     for (i = 0; i < nterms; i++) {
-        switch (user[i].class) {
+        switch (USRCLS(i)) {
         case VACANT:
         case ONLINE:
         case SUPIPG:
@@ -601,8 +612,8 @@ void start_game(int chal, int oppo, int num)
     q->mode = MD_PLAY;
     setmem(games[num].winner, NAMSIZ, 0);
     strcpy(games[num].winner, "none");
-    if (our_state() != user[oppo].state) {
-        user[oppo].state = our_state();
+    if (our_state() != USR(oppo)->state) {
+        USR(oppo)->state = our_state();
     }
     for (i = 0; i < nterms; i++) {
         if (players[i].invite[num / 16] && (1 << (num % 16))) {
@@ -629,7 +640,7 @@ void start_game(int chal, int oppo, int num)
         games[num].turn = chal;
         break;
     }
-    user[oppo].substt = ST_PLAY;
+    USR(oppo)->substt = ST_PLAY;
     prfmsg(CACCEPT, mystat, mystat);
     outprf(oppo);
     clrprf();
@@ -958,8 +969,8 @@ int new_game(int chal, int oppo)
     } else {
         prfmsg(OUTOFGMS);
         prfmsg(FOURMM1, VERSION);
-        user[oppo].substt = ST_MENU;
-        user[chal].substt = ST_MENU;
+        USR(oppo)->substt = ST_MENU;
+        USR(chal)->substt = ST_MENU;
         outprf(oppo);
         return(-1);
     }
@@ -1200,7 +1211,7 @@ void play_input()
                 if (me->game != num - 1) {
                     prfmsg(WTCHJUMP, mystat, num);
                     for (i = 0; i < nterms; i++) {
-                        if (our_state() == user[i].state && user[i].substt == ST_PLAY
+                        if (our_state() == USR(i)->state && USR(i)->substt == ST_PLAY
                             && players[i].game == me->game && usrnum != i) {
                             outprf(i);
                         }
@@ -1321,9 +1332,9 @@ void scan_players()
     btupmt(usrnum, 0);
     prfmsg(FOURSCAN);
     for (i = 0; i < nterms; i++) {
-        if (our_state() == user[i].state) {
+        if (our_state() == USR(i)->state) {
             prf("%-30s ...  ", &stats[i]);
-            switch (user[i].substt) {
+            switch (USR(i)->substt) {
             case ST_PLAY:
                 if (players[i].mode == MD_PLAY) {
                     prf("Playing in game number %d", players[i].game + 1);
@@ -1392,7 +1403,7 @@ void say()
         return;
     }
     for (i = 0; i < nterms; i++) {
-        if (our_state() == user[i].state && usrnum != i && user[i].substt == ST_PLAY
+        if (our_state() == USR(i)->state && usrnum != i && USR(i)->substt == ST_PLAY
             && players[i].game == me->game) {
             count++;
             name_rank(usrnum);
@@ -1654,7 +1665,7 @@ void tie_game()
     }
     prfmsg(FOURSHRT);
     for (i = 0; i < nterms; i++) {
-        if (our_state() == user[i].state && user[i].substt == ST_PLAY && players[i].game == num) {
+        if (our_state() == USR(i)->state && USR(i)->substt == ST_PLAY && players[i].game == num) {
             players[i].chall = -1;
             players[i].opp = -1;
             players[i].game = -1;
@@ -1666,7 +1677,7 @@ void tie_game()
                 players[i].timer = 0;
             }
             players[i].mode = MD_MENU;
-            user[i].substt = ST_MENU;
+            USR(i)->substt = ST_MENU;
             outprf(i);
         }
     }
@@ -1681,7 +1692,7 @@ void tell_all()
     setmbk(catalog);
     setbtv(stat_file);
     for (i = 0; i < nterms; i++) {
-        if (our_state() == user[i].state) {
+        if (our_state() == USR(i)->state) {
             outprf(i);
         }
     }
@@ -1696,8 +1707,8 @@ void tell_game()
     setmbk(catalog);
     setbtv(stat_file);
     for (i = 0; i < nterms; i++) {
-        if (usrnum != i && players[i].game == me->game && our_state() == user[i].state
-            && user[i].substt == ST_PLAY) {
+        if (usrnum != i && players[i].game == me->game && our_state() == USR(i)->state
+            && USR(i)->substt == ST_PLAY) {
             outprf(i);
         }
     }
@@ -1713,8 +1724,8 @@ void show_watchers()
     setmbk(catalog);
     setbtv(stat_file);
     for (i = 0; i < nterms; i++) {
-        if (games[me->game].chal != i && games[me->game].oppo != i && our_state() == user[i].state
-            && user[i].substt == ST_PLAY && players[i].game == me->game && players[i].mode == MD_WATCH) {
+        if (games[me->game].chal != i && games[me->game].oppo != i && our_state() == USR(i)->state
+            && USR(i)->substt == ST_PLAY && players[i].game == me->game && players[i].mode == MD_WATCH) {
             if (uacoff(i)->ansifl & ANSON) {
                 ansi_board(me->game, i);
             } else {
@@ -1735,8 +1746,8 @@ void tell_watchers()
     setmbk(catalog);
     setbtv(stat_file);
     for (i = 0; i < nterms; i++) {
-        if (games[me->game].chal != i && games[me->game].oppo != i && our_state() == user[i].state
-            && user[i].substt == ST_PLAY && players[i].game == me->game && players[i].mode == MD_WATCH
+        if (games[me->game].chal != i && games[me->game].oppo != i && our_state() == USR(i)->state
+            && USR(i)->substt == ST_PLAY && players[i].game == me->game && players[i].mode == MD_WATCH
             && usrnum != i) {
             outprf(i);
         }
@@ -1802,7 +1813,7 @@ void win_game()
     mark_invite(me, me->opp, 0);
     set_invite(me->opp, usrnum, 0);
     usrptr->substt = ST_MENU;
-    user[me->opp].substt = ST_MENU;
+    USR(me->opp)->substt = ST_MENU;
     btupmt(usrnum, PROMPT);
     btupmt(me->opp, PROMPT);
     players[me->opp].opp = -1;
@@ -1925,11 +1936,11 @@ void clear_watchers()
     setmbk(catalog);
     setbtv(stat_file);
     for (i = 0; i < nterms; i++) {
-        if (user[i].substt == ST_PLAY && our_state() == user[i].state && players[i].mode == MD_WATCH
+        if (USR(i)->substt == ST_PLAY && our_state() == USR(i)->state && players[i].mode == MD_WATCH
             && players[i].game == me->game) {
             players[i].mode = MD_MENU;
             prfmsg(FOURSHRT);
-            user[i].substt = ST_MENU;
+            USR(i)->substt = ST_MENU;
             outprf(i);
         }
     }
@@ -1955,10 +1966,10 @@ void answer_challenge()
             prfmsg(FOURSHRT);
             return;
         }
-        if (our_state() != user[me->chall].state) {
-            if (user[me->chall].flags & NOINJO) {
+        if (our_state() != USR(me->chall)->state) {
+            if (USR(me->chall)->flags & NOINJO) {
                 prfmsg(USRBUSY, &stats[me->chall]);
-                user[usrnum].substt = me->oldstt;
+                USR(usrnum)->substt = me->oldstt;
                 return;
             }
             prfmsg(OPPORDY, mystat);
@@ -1966,7 +1977,7 @@ void answer_challenge()
             clrprf();
             prfmsg(CHALPGD, &stats[me->chall], uacoff(me->chall)->sex == 'M' ? "his" : "her",
                    &stats[me->chall], uacoff(me->chall)->sex == 'M' ? "his" : "her");
-            user[usrnum].substt = me->oldstt;
+            USR(usrnum)->substt = me->oldstt;
             mark_invite(me, me->chall, 1);
             players[me->chall].timer = CHLGTIM;
             return;
@@ -2099,7 +2110,7 @@ void idle_tick()
                 players[i].idle = 0;
                 players[players[i].opp].idle = 0;
                 games[players[i].game].turn = -1;
-                user[i].substt = ST_MENU;
+                USR(i)->substt = ST_MENU;
                 if (onsys(stats[i].userid)) {
                     save = usrnum;
                     curusr(othusn);
@@ -2109,7 +2120,7 @@ void idle_tick()
                     injoth();
                     curusr(save);
                 }
-                user[players[i].opp].substt = ST_MENU;
+                USR(players[i].opp)->substt = ST_MENU;
                 if (onsys(stats[players[i].opp].userid)) {
                     save = usrnum;
                     curusr(othusn);
@@ -2121,10 +2132,10 @@ void idle_tick()
                 }
                 for (j = 0; j < nterms; j++) {
                     if (games[players[i].game].chal != j && games[players[i].game].oppo != j
-                        && our_state() == user[j].state && user[j].substt == ST_PLAY
+                        && our_state() == USR(j)->state && USR(j)->substt == ST_PLAY
                         && players[i].game == players[j].game && players[j].mode == MD_WATCH) {
                         btupmt(j, 0);
-                        user[j].substt = ST_MENU;
+                        USR(j)->substt = ST_MENU;
                         players[j].mode = MD_MENU;
                         if (onsys(uacoff(j)->userid)) {
                             save = usrnum;
@@ -2358,7 +2369,7 @@ int find_names()
             }
             strcat(name, margv[i]);
             for (j = 0; j < nterms; j++) {
-                if (our_state() == user[j].state) {
+                if (our_state() == USR(j)->state) {
                     if (sameto(name, uacoff(j)->userid)) {
                         count++;
                         usn = j;

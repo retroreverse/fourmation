@@ -1,0 +1,3 @@
+LIBRARY DPIFOUR
+EXPORTS
+    _init__dpifour @1

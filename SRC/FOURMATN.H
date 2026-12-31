@@ -64,15 +64,30 @@
 #define RK_EXPERT   4
 #define RK_MASTER   5
 
+#ifdef GCWINNT
+typedef short BTVINT;
+#define USR(n)           (usroff(n))
+#define USRCLS(n)        (usroff(n)->usrcls)
+#pragma pack(push, 1)
+#else
+typedef int BTVINT;
+#define USR(n)           (&user[n])
+#define USRCLS(n)        (user[n].class)
+#endif
+
 struct stats {                      /* DPIFOUR.DAT                           */
      char userid[NAMSIZ]; /* +0x00 User ID used as the record key. */
-     int points; /* +0x1E Points earned in completed games. */
-     int rank; /* +0x20 Numeric rank used for the display name. */
-     int wins; /* +0x22 Wins credited to the user. */
-     int losses; /* +0x24 Losses charged to the user. */
-     int ties; /* +0x26 Games that ended in a draw. */
-     int spare; /* +0x28 Reserved record word. */
+     BTVINT points; /* +0x1E Points earned in completed games. */
+     BTVINT rank; /* +0x20 Numeric rank used for the display name. */
+     BTVINT wins; /* +0x22 Wins credited to the user. */
+     BTVINT losses; /* +0x24 Losses charged to the user. */
+     BTVINT ties; /* +0x26 Games that ended in a draw. */
+     BTVINT spare; /* +0x28 Reserved record word. */
 };
+
+#ifdef GCWINNT
+#pragma pack(pop)
+#endif
 
 struct player {                     /* what each channel is doing            */
      char name[NAMSIZ];             /* who challenged this user              */
@@ -87,7 +102,11 @@ struct player {                     /* what each channel is doing            */
      int game;                      /* number of the game, from 0            */
      int mode; /* Current module activity, one of the MD_* values. */
      int idle;                      /* ticks since the last move             */
+#ifdef GCWINNT
+     int invite[64];                /* bit per channel: challenge stands     */
+#else
      int invite[16];                /* bit per channel: challenge stands     */
+#endif
 };
 
 struct game {
@@ -102,7 +121,11 @@ struct game {
      int col; /* Column of the last move. */
 };
 
+#ifdef GCWINNT
+void EXPORT init__dpifour(void);
+#else
 void init__dpifour(void);
+#endif
 int logon(void);
 void hangup(void);
 void shutdown_game(void);
